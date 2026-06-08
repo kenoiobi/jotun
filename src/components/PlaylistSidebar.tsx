@@ -1,0 +1,156 @@
+"use client";
+
+import { ListMusic, Plus } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import {
+  createPlaylist,
+  getPlaylist,
+  listPlaylists,
+  type PlaylistDetail,
+  type PlaylistSummary,
+} from "@/lib/api";
+import { cn } from "@/lib/utils";
+
+type Props = {
+  activePlaylistId: number | null;
+  onSelectPlaylist: (playlist: PlaylistDetail) => void;
+  onClearSelection: () => void;
+};
+
+export function PlaylistSidebar({
+  activePlaylistId,
+  onSelectPlaylist,
+  onClearSelection,
+}: Props) {
+  const [playlists, setPlaylists] = useState<PlaylistSummary[]>([]);
+  const [name, setName] = useState("");
+  const [creating, setCreating] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function refresh() {
+    const items = await listPlaylists();
+    setPlaylists(items);
+  }
+
+  useEffect(() => {
+    refresh().catch((err) =>
+      setError(err instanceof Error ? err.message : "Failed to load playlists")
+    );
+  }, []);
+
+  async function handleCreate(event: React.FormEvent) {
+    event.preventDefault();
+    if (!name.trim()) return;
+
+    try {
+      const playlist = await createPlaylist(name.trim());
+      setName("");
+      setCreating(false);
+      await refresh();
+      const detail = await getPlaylist(playlist.id);
+      onSelectPlaylist(detail);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to create playlist");
+    }
+  }
+
+  async function openPlaylist(id: number) {
+    try {
+      const playlist = await getPlaylist(id);
+      onSelectPlaylist(playlist);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to load playlist");
+    }
+  }
+
+  return (
+    <aside className="flex w-64 shrink-0 flex-col border-r border-border/60 bg-card/50 shadow-sm">
+      <div className="border-b border-border/60 px-4 py-3">
+        <div className="flex items-center gap-2">
+          <ListMusic className="size-4 text-muted-foreground" />
+          <h2 className="font-heading text-sm font-semibold">Playlists</h2>
+        </div>
+        {creating ? (
+          <form onSubmit={handleCreate} className="mt-3 space-y-2">
+            <Input
+              value={name}
+              onChange={(event) => setName(event.target.value)}
+              placeholder="Playlist name"
+              autoFocus
+            />
+            <div className="flex gap-2">
+              <Button type="submit" size="sm" className="flex-1">
+                Create
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={() => {
+                  setCreating(false);
+                  setName("");
+                }}
+              >
+                Cancel
+              </Button>
+            </div>
+          </form>
+        ) : (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="mt-3 w-full"
+            onClick={() => setCreating(true)}
+          >
+            <Plus />
+            New playlist
+          </Button>
+        )}
+        {error && <p className="mt-2 text-xs text-destructive">{error}</p>}
+      </div>
+
+      <ScrollArea className="min-h-0 flex-1">
+        <ul className="space-y-0.5 p-2">
+          {playlists.map((playlist) => (
+            <li key={playlist.id}>
+              <Button
+                type="button"
+                variant="ghost"
+                className={cn(
+                  "h-auto w-full justify-start px-3 py-2 text-sm",
+                  activePlaylistId === playlist.id && "bg-muted font-medium"
+                )}
+                onClick={() => openPlaylist(playlist.id)}
+              >
+                <span className="truncate">{playlist.name}</span>
+              </Button>
+            </li>
+          ))}
+          {playlists.length === 0 && (
+            <li className="px-3 py-6 text-center text-xs text-muted-foreground">
+              No playlists yet
+            </li>
+          )}
+        </ul>
+      </ScrollArea>
+
+      {activePlaylistId !== null && (
+        <div className="border-t border-border/60 p-2">
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className="w-full"
+            onClick={onClearSelection}
+          >
+            Show search results
+          </Button>
+        </div>
+      )}
+    </aside>
+  );
+}
