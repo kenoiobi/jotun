@@ -1,0 +1,6 @@
+.env
+invidious-src/
+data/db/*
+!data/db/.gitkeep
+data/cache/*
+!data/cache/.gitkeep
