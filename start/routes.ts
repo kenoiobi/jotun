@@ -18,3 +18,8 @@ router.get('/', () => {
 })
 
 router.get('/api/health', [controllers.Health, 'show'])
+router.get('/api/search', [controllers.Search, 'index'])
+
+router.get('/api/songs/:videoId', [controllers.Songs, 'show'])
+router.post('/api/songs/:videoId/prepare', [controllers.Songs, 'prepare'])
+router.get('/api/stream/:videoId', [controllers.Songs, 'stream'])
