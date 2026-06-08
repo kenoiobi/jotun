@@ -22,6 +22,8 @@ router.get('/api/search', [controllers.Search, 'index'])
 
 router.get('/api/songs/:videoId', [controllers.Songs, 'show'])
 router.post('/api/songs/:videoId/prepare', [controllers.Songs, 'prepare'])
+router.get('/api/songs/:videoId/eq', [controllers.Eq, 'show'])
+router.put('/api/songs/:videoId/eq', [controllers.Eq, 'update'])
 router.get('/api/stream/:videoId', [controllers.Songs, 'stream'])
 
 router.get('/api/playlists', [controllers.Playlists, 'index'])
