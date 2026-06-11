@@ -91,7 +91,7 @@ export function SearchBar({
           value={query}
           onChange={(event) => setQuery(event.target.value)}
           onFocus={() => setOpen(true)}
-          placeholder="Search artist, song, album..."
+          placeholder="Search or paste a YouTube URL..."
           className="min-w-0 flex-1 rounded-none border-0 bg-transparent shadow-none focus-visible:ring-0 dark:bg-transparent"
         />
         <Button

@@ -1,8 +1,15 @@
+import type { EqTier } from "@/lib/eq/types";
 import { getSearchCache, setSearchCache } from "@/lib/search-cache";
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3333";
+export type { EqTier };
 
-import type { EqTier } from "@/lib/eq/types";
+function apiUrl(): string {
+  const configured = process.env.NEXT_PUBLIC_API_URL;
+  if (!configured || configured === "same-origin") {
+    return "";
+  }
+  return configured.replace(/\/$/, "");
+}
 
 export type Track = {
   id?: number;
@@ -15,12 +22,16 @@ export type Track = {
   streamUrl?: string;
   preferredEqTier?: EqTier | null;
   volume?: number | null;
+  spotifyTrackId?: string | null;
+  spotifyTitle?: string | null;
+  spotifyArtist?: string | null;
 };
 
 export type PlaylistSummary = {
   id: number;
   name: string;
   createdAt: string;
+  spotifyPlaylistId: string | null;
 };
 
 export type PlaylistDetail = PlaylistSummary & {
@@ -45,7 +56,7 @@ async function fetchWithTimeout(path: string, init?: RequestInit, timeoutMs = 30
   const timer = setTimeout(() => controller.abort(), timeoutMs);
 
   try {
-    return await fetch(`${API_URL}${path}`, {
+    return await fetch(`${apiUrl()}${path}`, {
       ...init,
       signal: controller.signal,
       headers: {
@@ -77,7 +88,7 @@ async function api<T>(path: string, init?: RequestInit, timeoutMs = 30_000): Pro
 }
 
 export function streamUrl(videoId: string) {
-  return `${API_URL}/stream/${videoId}`;
+  return `${apiUrl()}/stream/${videoId}`;
 }
 
 export type SearchTracksResponse = {
@@ -99,8 +110,6 @@ export async function searchTracks(query: string): Promise<SearchTracksResponse>
   return { results: data.results, cached: data.cached ?? false };
 }
 
-export type EqTier = "beginner" | "advanced";
-
 export type EqProfile = {
   tier: EqTier;
   gains: number[];
@@ -109,9 +118,11 @@ export type EqProfile = {
 };
 
 export async function prepareTrack(videoId: string) {
-  const data = await api<{ song: Track; streamUrl: string }>(`/songs/${videoId}/prepare`, {
-    method: "POST",
-  });
+  const data = await api<{ song: Track; streamUrl: string }>(
+    `/songs/${videoId}/prepare`,
+    { method: "POST" },
+    180_000
+  );
   return data;
 }
 
@@ -142,31 +153,6 @@ export async function saveEqProfile(videoId: string, tier: EqTier, gains: number
   await api<{ profile: EqProfile }>(`/songs/${encodeURIComponent(videoId)}/eq`, {
     method: "PUT",
     body: JSON.stringify({ tier, gains }),
-  });
-}
-
-export async function listPlaylists() {
-  const data = await api<{ playlists: PlaylistSummary[] }>("/playlists");
-  return data.playlists;
-}
-
-export async function createPlaylist(name: string) {
-  const data = await api<{ playlist: PlaylistSummary }>("/playlists", {
-    method: "POST",
-    body: JSON.stringify({ name }),
-  });
-  return data.playlist;
-}
-
-export async function getPlaylist(id: number) {
-  const data = await api<{ playlist: PlaylistDetail }>(`/playlists/${id}`);
-  return data.playlist;
-}
-
-export async function addToPlaylist(playlistId: number, videoId: string) {
-  await api(`/playlists/${playlistId}/songs`, {
-    method: "POST",
-    body: JSON.stringify({ videoId }),
   });
 }
 

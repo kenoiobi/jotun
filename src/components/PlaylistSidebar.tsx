@@ -1,29 +1,36 @@
 "use client";
 
 import { ListMusic, Plus } from "lucide-react";
+import { SpotifyTag } from "@/components/SpotifyTag";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { SpotifyPanel } from "@/components/SpotifyPanel";
 import {
   createPlaylist,
   getPlaylist,
   listPlaylists,
   type PlaylistDetail,
   type PlaylistSummary,
+  type SpotifyImportResult,
 } from "@/lib/api";
 import { cn } from "@/lib/utils";
 
 type Props = {
   activePlaylistId: number | null;
+  refreshKey?: number;
   onSelectPlaylist: (playlist: PlaylistDetail) => void;
   onClearSelection: () => void;
+  onSpotifyImported?: (playlist: PlaylistDetail, result: SpotifyImportResult) => void;
 };
 
 export function PlaylistSidebar({
   activePlaylistId,
+  refreshKey = 0,
   onSelectPlaylist,
   onClearSelection,
+  onSpotifyImported,
 }: Props) {
   const [playlists, setPlaylists] = useState<PlaylistSummary[]>([]);
   const [name, setName] = useState("");
@@ -39,7 +46,7 @@ export function PlaylistSidebar({
     refresh().catch((err) =>
       setError(err instanceof Error ? err.message : "Failed to load playlists")
     );
-  }, []);
+  }, [refreshKey]);
 
   async function handleCreate(event: React.FormEvent) {
     event.preventDefault();
@@ -113,6 +120,15 @@ export function PlaylistSidebar({
         {error && <p className="mt-2 text-xs text-destructive">{error}</p>}
       </div>
 
+      <SpotifyPanel
+        onImported={(playlist, result) => {
+          void refresh();
+          onSpotifyImported?.(playlist, result);
+          onSelectPlaylist(playlist);
+        }}
+        onError={setError}
+      />
+
       <ScrollArea className="min-h-0 flex-1">
         <ul className="space-y-0.5 p-2">
           {playlists.map((playlist) => (
@@ -121,12 +137,13 @@ export function PlaylistSidebar({
                 type="button"
                 variant="ghost"
                 className={cn(
-                  "h-auto w-full justify-start px-3 py-2 text-sm",
+                  "h-auto w-full justify-start gap-2 px-3 py-2 text-sm",
                   activePlaylistId === playlist.id && "bg-muted font-medium"
                 )}
                 onClick={() => openPlaylist(playlist.id)}
               >
-                <span className="truncate">{playlist.name}</span>
+                <span className="min-w-0 flex-1 truncate text-left">{playlist.name}</span>
+                {playlist.spotifyPlaylistId && <SpotifyTag className="shrink-0 scale-90" />}
               </Button>
             </li>
           ))}

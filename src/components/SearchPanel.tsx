@@ -60,7 +60,7 @@ export function SearchPanel({ onPlay, onQueue }: Props) {
             <Input
               value={query}
               onChange={(event) => setQuery(event.target.value)}
-              placeholder="Artist, song, album..."
+              placeholder="Search or paste a YouTube URL..."
               className="flex-1"
             />
             <Button type="submit" disabled={loading}>
