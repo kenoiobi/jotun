@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { searchTracks, type Track } from "@/lib/api";
+import { copy } from "@/lib/brand";
 import { getSearchCache } from "@/lib/search-cache";
 import { cn } from "@/lib/utils";
 
@@ -85,13 +86,13 @@ export function SearchBar({
     <div ref={containerRef} className={cn("relative w-full min-w-0", className)}>
       <form
         onSubmit={handleSubmit}
-        className="flex overflow-hidden rounded-lg border border-input bg-background shadow-sm transition-colors focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/50"
+        className="flex overflow-hidden rounded-lg border border-input bg-background/55 shadow-sm backdrop-blur-md transition-colors focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/50"
       >
         <Input
           value={query}
           onChange={(event) => setQuery(event.target.value)}
           onFocus={() => setOpen(true)}
-          placeholder="Search or paste a YouTube URL..."
+          placeholder={copy.searchPlaceholder}
           className="min-w-0 flex-1 rounded-none border-0 bg-transparent shadow-none focus-visible:ring-0 dark:bg-transparent"
         />
         <Button

@@ -3,6 +3,7 @@
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { TrackRow } from "@/components/track-row";
 import type { Track } from "@/lib/api";
+import { copy } from "@/lib/brand";
 
 type Props = {
   results: Track[];
@@ -26,7 +27,7 @@ export function SearchResults({ results, query, loading, onPlay, onQueue }: Prop
       <ScrollArea className="min-h-0 flex-1">
         {!loading && results.length === 0 && (
           <p className="py-12 text-center text-sm text-muted-foreground">
-            {query ? "No results found." : "Search for music to start playing."}
+            {query ? copy.searchEmpty : copy.searchIdle}
           </p>
         )}
 

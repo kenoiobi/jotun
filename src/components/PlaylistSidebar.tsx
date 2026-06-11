@@ -74,18 +74,18 @@ export function PlaylistSidebar({
   }
 
   return (
-    <aside className="flex w-64 shrink-0 flex-col border-r border-border/60 bg-card/50 shadow-sm">
-      <div className="border-b border-border/60 px-4 py-3">
+    <aside className="flex w-64 shrink-0 flex-col border-r border-border/60 bg-card/40 shadow-sm backdrop-blur-xl dark:border-sky-950/35 dark:bg-card/35">
+      <div className="border-b border-border/60 px-4 py-3 dark:border-sky-950/35">
         <div className="flex items-center gap-2">
-          <ListMusic className="size-4 text-muted-foreground" />
-          <h2 className="font-heading text-sm font-semibold">Playlists</h2>
+          <ListMusic className="size-4 text-primary/80" />
+          <h2 className="font-heading text-sm font-semibold tracking-wide">Hoards</h2>
         </div>
         {creating ? (
           <form onSubmit={handleCreate} className="mt-3 space-y-2">
             <Input
               value={name}
               onChange={(event) => setName(event.target.value)}
-              placeholder="Playlist name"
+              placeholder="Name your hoard…"
               autoFocus
             />
             <div className="flex gap-2">

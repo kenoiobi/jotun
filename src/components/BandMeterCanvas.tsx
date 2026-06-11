@@ -104,7 +104,7 @@ export function BandMeterStrip({
     <canvas
       ref={canvasRef}
       style={{ width: stripWidth }}
-      className="h-full min-h-0 shrink-0 rounded-lg border border-border/60 bg-background"
+      className="h-full min-h-0 shrink-0 rounded-lg border border-border/60 bg-background/45 backdrop-blur-md"
       aria-label="Band level meter"
     />
   );

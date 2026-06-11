@@ -11,6 +11,7 @@ import { Slider } from "@/components/ui/slider";
 import { EQ_GAIN_MAX, EQ_GAIN_MIN, snapEqGain, type EqTier } from "@/lib/eq/types";
 import type { Track } from "@/lib/api";
 import { clampVolume, formatVolumePercent } from "@/lib/volume";
+import { copy } from "@/lib/brand";
 
 type EqController = {
   tier: EqTier;
@@ -67,15 +68,15 @@ export function EqPanel({ track, isPlaying, eq, volume, onVolumeChange }: Props)
   }
 
   return (
-    <Card className="flex h-full min-h-0 flex-col">
+    <Card className="flex h-full min-h-0 flex-col dark:border-sky-950/35 dark:shadow-[inset_0_1px_0_0_oklch(0.72_0.06_220_/_6%)]">
       <CardHeader className="shrink-0 gap-3 border-b border-border/60 pb-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="space-y-1">
-            <CardTitle>Equalizer</CardTitle>
+            <CardTitle>{copy.eqTitle}</CardTitle>
             <CardDescription>
               {track
-                ? `${track.title} · ${bandCount} bands · ${isPlaying ? "live" : "paused"}`
-                : "Play a track to shape its sound"}
+                ? `${track.title} · ${bandCount} bands · ${isPlaying ? "live frost" : "frozen"}`
+                : copy.eqIdle}
             </CardDescription>
           </div>
 
@@ -155,18 +156,18 @@ export function EqPanel({ track, isPlaying, eq, volume, onVolumeChange }: Props)
         </div>
 
         {eq.bypass && (
-          <Badge variant="secondary">Bypass active — sliders disabled, meter shows pass-through</Badge>
+          <Badge variant="secondary">{copy.eqBypass}</Badge>
         )}
       </CardHeader>
 
       <CardContent className="flex min-h-0 flex-1 flex-col overflow-hidden pt-4">
         {!track ? (
           <p className="py-8 text-center text-sm text-muted-foreground">
-            Search and play something to tune the EQ.
+            {copy.eqIdle}
           </p>
         ) : bandCount === 0 ? (
           <p className="py-8 text-center text-sm text-muted-foreground">
-            Initializing audio analyzer…
+            {copy.eqInit}
           </p>
         ) : (
           <div className="grid min-h-0 flex-1 grid-rows-2 gap-3 overflow-hidden px-2 pb-1">

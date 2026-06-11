@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
+import { ThemeBackdrop } from "@/components/ThemeBackdrop";
 import { ThemeProvider } from "@/components/theme-provider";
+import { APP_DESCRIPTION, APP_NAME } from "@/lib/brand";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -14,8 +16,11 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Music",
-  description: "Self-hosted music player with per-song parametric EQ",
+  title: APP_NAME,
+  description: APP_DESCRIPTION,
+  icons: {
+    icon: "/jotun-icon.svg",
+  },
 };
 
 export default function RootLayout({
@@ -27,10 +32,11 @@ export default function RootLayout({
     <html
       lang="en"
       suppressHydrationWarning
-      className={`${geistSans.variable} ${geistMono.variable} h-dvh antialiased`}
+      className={`${geistSans.variable} ${geistMono.variable} dark h-dvh antialiased`}
     >
-      <body className="flex h-dvh flex-col bg-background text-foreground">
+      <body className="relative flex h-dvh flex-col bg-transparent text-foreground">
         <ThemeProvider attribute="class" defaultTheme="dark" enableSystem>
+          <ThemeBackdrop />
           {children}
         </ThemeProvider>
       </body>

@@ -13,6 +13,7 @@ import {
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { formatDuration } from "@/lib/format";
 import type { Track } from "@/lib/api";
+import { copy } from "@/lib/brand";
 import { cn } from "@/lib/utils";
 
 type Props = {
@@ -47,13 +48,13 @@ export function QueueDialog({ queue, currentIndex, onSelect, onRemove }: Props) 
         <DialogHeader>
           <DialogTitle>Queue</DialogTitle>
           <DialogDescription>
-            {queue.length === 0 ? "Nothing queued" : `${queue.length} tracks`}
+            {queue.length === 0 ? copy.queueEmpty : `${queue.length} tracks in the chain`}
           </DialogDescription>
         </DialogHeader>
 
         <ScrollArea className="min-h-0 flex-1 pr-2">
           {queue.length === 0 ? (
-            <p className="py-8 text-center text-sm text-muted-foreground">Queue is empty.</p>
+            <p className="py-8 text-center text-sm text-muted-foreground">{copy.queueDialogEmpty}</p>
           ) : (
             <ul className="space-y-1">
               {queue.map((track, index) => (

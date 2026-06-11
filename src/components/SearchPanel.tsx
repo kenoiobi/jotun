@@ -13,6 +13,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { searchTracks, type Track } from "@/lib/api";
+import { copy } from "@/lib/brand";
 import { formatDuration } from "@/lib/format";
 
 type Props = {
@@ -50,8 +51,8 @@ export function SearchPanel({ onPlay, onQueue }: Props) {
   return (
     <Card className="flex h-full min-h-0 flex-col">
       <CardHeader className="shrink-0 border-b border-border/60 bg-muted/30">
-        <CardTitle>Search</CardTitle>
-        <CardDescription>Search YouTube via yt-dlp</CardDescription>
+        <CardTitle>Scry</CardTitle>
+        <CardDescription>Hunt tracks across Midgard’s wires</CardDescription>
       </CardHeader>
 
       <CardContent className="shrink-0 border-b border-border/60 bg-card pt-4">
@@ -60,7 +61,7 @@ export function SearchPanel({ onPlay, onQueue }: Props) {
             <Input
               value={query}
               onChange={(event) => setQuery(event.target.value)}
-              placeholder="Search or paste a YouTube URL..."
+              placeholder={copy.searchPlaceholder}
               className="flex-1"
             />
             <Button type="submit" disabled={loading}>
@@ -75,7 +76,7 @@ export function SearchPanel({ onPlay, onQueue }: Props) {
         <CardContent className="pt-4">
           {results.length === 0 && !loading && (
             <p className="py-8 text-center text-sm text-muted-foreground">
-              Search for music to start playing.
+              {copy.searchIdle}
             </p>
           )}
 

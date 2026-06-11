@@ -44,7 +44,7 @@ function ErrorToastCard({
     <div
       role="alert"
       className={cn(
-        "flex w-full max-w-sm flex-col gap-2 rounded-lg border border-destructive/30 bg-card p-3 shadow-lg",
+        "flex w-full max-w-sm flex-col gap-2 rounded-lg border border-destructive/30 bg-card/75 p-3 shadow-lg backdrop-blur-md",
         expanded && details && "max-h-[min(70vh,calc(100vh-6rem))]"
       )}
     >

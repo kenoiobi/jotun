@@ -1,7 +1,9 @@
 "use client";
 
-import { Music2 } from "lucide-react";
+import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { JotunMark } from "@/components/JotunMark";
+import { APP_NAME, APP_TAGLINE } from "@/lib/brand";
 import { useAudioPlayer } from "@/hooks/useAudioPlayer";
 import { useQueue } from "@/hooks/useQueue";
 import { useSearchHistory } from "@/hooks/useSearchHistory";
@@ -183,13 +185,16 @@ function AppShellContent() {
   }
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col bg-muted/40">
-      <header className="sticky top-0 z-20 grid h-14 shrink-0 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 border-b border-border/60 bg-card/85 px-4 shadow-sm backdrop-blur-md supports-[backdrop-filter]:bg-card/70 sm:gap-x-6 sm:px-6">
+    <div className="flex min-h-0 flex-1 flex-col bg-transparent">
+      <header className="sticky top-0 z-20 grid h-14 shrink-0 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 border-b border-border/60 bg-card/55 px-4 shadow-sm backdrop-blur-xl supports-[backdrop-filter]:bg-card/45 sm:gap-x-6 sm:px-6 dark:border-sky-950/40 dark:bg-card/45 dark:shadow-[0_1px_0_0_oklch(0.72_0.06_220_/_8%)]">
         <div className="flex min-w-0 items-center gap-2.5">
-          <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-sm">
-            <Music2 className="size-4" />
+          <JotunMark className="size-8" />
+          <div className="hidden min-w-0 sm:block">
+            <h1 className="truncate font-heading text-lg font-semibold tracking-[0.14em] uppercase">
+              {APP_NAME}
+            </h1>
+            <p className="truncate text-[10px] tracking-wide text-muted-foreground">{APP_TAGLINE}</p>
           </div>
-          <h1 className="hidden truncate font-heading text-lg font-semibold sm:block">Music</h1>
         </div>
 
         <div className="flex min-w-0 justify-center px-1 sm:px-4">
@@ -207,7 +212,13 @@ function AppShellContent() {
           />
         </div>
 
-        <div className="flex shrink-0 items-center justify-end">
+        <div className="flex shrink-0 items-center justify-end gap-2">
+          <Link
+            href="/credits"
+            className="rounded-md px-2 py-1 text-xs text-muted-foreground transition-colors hover:text-foreground"
+          >
+            Credits
+          </Link>
           <ThemeToggle />
         </div>
       </header>

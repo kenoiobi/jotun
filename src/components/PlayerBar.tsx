@@ -17,6 +17,7 @@ import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
 import { formatDuration } from "@/lib/format";
 import type { Track } from "@/lib/api";
+import { copy } from "@/lib/brand";
 
 const SKIP_SECONDS = 10;
 
@@ -76,7 +77,7 @@ export function PlayerBar({
   const sliderValue = isSeeking ? seekValue : currentTime;
 
   return (
-    <footer className="z-20 mt-auto shrink-0 border-t border-border/60 bg-card/90 px-4 py-2 shadow-[0_-4px_20px_-4px_rgba(0,0,0,0.1)] backdrop-blur-xl supports-[backdrop-filter]:bg-card/75 dark:shadow-[0_-4px_20px_-4px_rgba(0,0,0,0.4)]">
+    <footer className="z-20 mt-auto shrink-0 border-t border-border/60 bg-card/55 px-4 py-2 shadow-[0_-2px_12px_-2px_rgba(0,0,0,0.04)] backdrop-blur-xl supports-[backdrop-filter]:bg-card/45 dark:border-sky-950/40 dark:shadow-[0_-4px_20px_-6px_oklch(0.45_0.08_230_/_10%)]">
       <div className="mx-auto grid w-full max-w-7xl grid-cols-[minmax(0,1fr)_minmax(0,22rem)_minmax(0,1fr)] items-center gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,28rem)_minmax(0,1fr)] sm:gap-4">
         <div className="flex min-w-0 items-center gap-2.5">
           {track?.thumbnailUrl ? (
@@ -91,10 +92,10 @@ export function PlayerBar({
           )}
           <div className="min-w-0">
             <p className="truncate text-sm font-medium leading-tight">
-              {track?.title ?? "Nothing playing"}
+              {track?.title ?? copy.playerIdleTitle}
             </p>
             <p className="truncate text-xs text-muted-foreground">
-              {track?.artist ?? "Search and play a track"}
+              {track?.artist ?? copy.playerIdleArtist}
             </p>
           </div>
         </div>
@@ -196,7 +197,7 @@ export function PlayerBar({
             size="icon-sm"
             onClick={onToggleEqPanel}
             aria-pressed={eqPanelOpen}
-            aria-label="Equalizer"
+            aria-label={copy.eqTitle}
           >
             <SlidersHorizontal />
           </Button>
