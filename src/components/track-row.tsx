@@ -3,16 +3,56 @@
 import { Button } from "@/components/ui/button";
 import { formatDuration } from "@/lib/format";
 import type { Track } from "@/lib/api";
+import { cn } from "@/lib/utils";
 
 type Props = {
   track: Track;
+  position?: number;
+  isActive?: boolean;
+  isPlaying?: boolean;
   onPlay: (track: Track) => void;
   onQueue: (track: Track) => void;
+  onFindAlternative?: (track: Track) => void;
 };
 
-export function TrackRow({ track, onPlay, onQueue }: Props) {
+export function TrackRow({
+  track,
+  position,
+  isActive = false,
+  isPlaying = false,
+  onPlay,
+  onQueue,
+  onFindAlternative,
+}: Props) {
   return (
-    <li className="flex items-center gap-3 rounded-lg border border-transparent p-2 transition-colors hover:border-border/50 hover:bg-muted/60 hover:shadow-sm">
+    <li
+      className={cn(
+        "flex items-center gap-3 rounded-lg border p-2 transition-colors",
+        isActive
+          ? "border-primary/40 bg-primary/10 shadow-sm ring-1 ring-primary/20"
+          : "border-transparent hover:border-border/50 hover:bg-muted/60 hover:shadow-sm"
+      )}
+    >
+      {position !== undefined && (
+        <span
+          className={cn(
+            "w-7 shrink-0 text-center text-sm tabular-nums",
+            isActive ? "font-semibold text-primary" : "text-muted-foreground"
+          )}
+          aria-hidden
+        >
+          {position}
+        </span>
+      )}
+      {isActive && position === undefined && (
+        <span
+          className={cn(
+            "flex w-1 shrink-0 self-stretch rounded-full bg-primary",
+            isPlaying && "animate-pulse"
+          )}
+          aria-hidden
+        />
+      )}
       {track.thumbnailUrl ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img
@@ -25,13 +65,18 @@ export function TrackRow({ track, onPlay, onQueue }: Props) {
       )}
 
       <div className="min-w-0 flex-1">
-        <p className="truncate font-medium">{track.title}</p>
+        <p className={cn("truncate font-medium", isActive && "text-primary")}>{track.title}</p>
         <p className="truncate text-sm text-muted-foreground">
           {track.artist} · {formatDuration(track.duration)}
         </p>
       </div>
 
       <div className="flex gap-1">
+        {onFindAlternative && (
+          <Button variant="ghost" size="sm" onClick={() => onFindAlternative(track)}>
+            Alternative
+          </Button>
+        )}
         <Button variant="outline" size="sm" onClick={() => onPlay(track)}>
           Play
         </Button>
