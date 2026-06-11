@@ -15,6 +15,12 @@ const saveEqValidator = vine.compile(
   })
 )
 
+const preferredTierValidator = vine.compile(
+  vine.object({
+    tier: vine.enum(EQ_TIERS),
+  })
+)
+
 function parseTier(value: unknown): EqTier | null {
   return value === 'beginner' || value === 'advanced' ? value : null
 }
@@ -59,6 +65,33 @@ export default class EqController {
       }
     )
 
+    if (song.preferredEqTier !== payload.tier) {
+      song.preferredEqTier = payload.tier
+      await song.save()
+    }
+
     return response.ok({ profile: profile.serializeForClient() })
+  }
+
+  async showPreferredTier({ params, response }: HttpContext) {
+    const song = await Song.findBy('invidiousVideoId', params.videoId)
+    if (!song) {
+      return response.notFound({ error: 'Song not found' })
+    }
+
+    return response.ok({ tier: song.preferredEqTier ?? 'beginner' })
+  }
+
+  async updatePreferredTier({ params, request, response }: HttpContext) {
+    const song = await Song.findBy('invidiousVideoId', params.videoId)
+    if (!song) {
+      return response.notFound({ error: 'Song not found' })
+    }
+
+    const payload = await request.validateUsing(preferredTierValidator)
+    song.preferredEqTier = payload.tier
+    await song.save()
+
+    return response.ok({ tier: song.preferredEqTier })
   }
 }

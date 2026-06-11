@@ -24,6 +24,8 @@ router.get('/songs/:videoId', [controllers.Songs, 'show'])
 router.post('/songs/:videoId/prepare', [controllers.Songs, 'prepare'])
 router.get('/songs/:videoId/eq', [controllers.Eq, 'show'])
 router.put('/songs/:videoId/eq', [controllers.Eq, 'update'])
+router.get('/songs/:videoId/eq/preferred-tier', [controllers.Eq, 'showPreferredTier'])
+router.patch('/songs/:videoId/eq/preferred-tier', [controllers.Eq, 'updatePreferredTier'])
 router.get('/stream/:videoId', [controllers.Songs, 'stream'])
 
 router.get('/playlists', [controllers.Playlists, 'index'])

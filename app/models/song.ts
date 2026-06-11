@@ -1,7 +1,7 @@
 import { BaseModel, column, hasMany, manyToMany } from '@adonisjs/lucid/orm'
 import { DateTime } from 'luxon'
 import type { HasMany, ManyToMany } from '@adonisjs/lucid/types/relations'
-import EqProfile from '#models/eq_profile'
+import EqProfile, { type EqTier } from '#models/eq_profile'
 import PlaylistSong from '#models/playlist_song'
 import Playlist from '#models/playlist'
 
@@ -29,6 +29,9 @@ export default class Song extends BaseModel {
 
   @column.dateTime()
   declare cachedAt: DateTime | null
+
+  @column()
+  declare preferredEqTier: EqTier | null
 
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime
@@ -63,6 +66,7 @@ export default class Song extends BaseModel {
       duration: this.duration,
       thumbnailUrl: this.thumbnailUrl,
       cached: this.isCached,
+      preferredEqTier: this.preferredEqTier,
     }
   }
 }
