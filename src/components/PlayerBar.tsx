@@ -5,12 +5,13 @@ import {
   Loader2,
   Pause,
   Play,
+  RefreshCw,
   Rewind,
   SkipBack,
   SkipForward,
   SlidersHorizontal,
 } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { QueueDialog } from "@/components/QueueDialog";
 import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
@@ -36,6 +37,8 @@ type Props = {
   onQueueRemove: (index: number) => void;
   eqPanelOpen: boolean;
   onToggleEqPanel: () => void;
+  showFindAlternative?: boolean;
+  onFindAlternative?: () => void;
 };
 
 export function PlayerBar({
@@ -55,14 +58,21 @@ export function PlayerBar({
   onQueueRemove,
   eqPanelOpen,
   onToggleEqPanel,
+  showFindAlternative = false,
+  onFindAlternative,
 }: Props) {
   const [isSeeking, setIsSeeking] = useState(false);
   const [seekValue, setSeekValue] = useState(0);
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   const hasTrack = Boolean(track);
-  const playDisabled = !hasTrack || isLoading;
-  const seekDisabled = !hasTrack || duration <= 0;
-  const skipDisabled = !hasTrack;
+  const playDisabled = mounted && (!hasTrack || isLoading);
+  const seekDisabled = mounted && (!hasTrack || duration <= 0);
+  const skipDisabled = mounted && !hasTrack;
   const sliderValue = isSeeking ? seekValue : currentTime;
 
   return (
@@ -168,17 +178,27 @@ export function PlayerBar({
           </div>
         </div>
 
-        <div className="flex items-center justify-end gap-2">
+        <div className="flex shrink-0 items-center justify-end gap-2">
+          {showFindAlternative && onFindAlternative && (
+            <Button
+              type="button"
+              variant="outline"
+              size="icon-sm"
+              onClick={onFindAlternative}
+              aria-label="Find alternative"
+            >
+              <RefreshCw />
+            </Button>
+          )}
           <Button
             type="button"
             variant={eqPanelOpen ? "default" : "outline"}
-            size="sm"
-            className="gap-1.5"
+            size="icon-sm"
             onClick={onToggleEqPanel}
             aria-pressed={eqPanelOpen}
+            aria-label="Equalizer"
           >
-            <SlidersHorizontal className="size-3.5" />
-            EQ
+            <SlidersHorizontal />
           </Button>
           <QueueDialog
             queue={queue}

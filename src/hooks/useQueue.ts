@@ -54,6 +54,21 @@ export function useQueue() {
     };
   }, []);
 
+  const playAllShuffled = useCallback((tracks: Track[]): Track | null => {
+    if (tracks.length === 0) return null
+
+    const shuffled = [...tracks]
+    for (let index = shuffled.length - 1; index > 0; index -= 1) {
+      const swapIndex = Math.floor(Math.random() * (index + 1))
+      ;[shuffled[index], shuffled[swapIndex]] = [shuffled[swapIndex], shuffled[index]]
+    }
+
+    pendingRestoreRef.current = null
+    setQueue(shuffled)
+    setCurrentIndex(0)
+    return shuffled[0] ?? null
+  }, []);
+
   const playNow = useCallback((track: Track) => {
     setQueue((prev) => {
       const existing = prev.findIndex((item) => item.videoId === track.videoId);
@@ -82,6 +97,10 @@ export function useQueue() {
       return next;
     });
   }, [currentIndex]);
+
+  const replaceTrack = useCallback((oldVideoId: string, newTrack: Track) => {
+    setQueue((prev) => prev.map((item) => (item.videoId === oldVideoId ? newTrack : item)));
+  }, []);
 
   const removeAt = useCallback((index: number) => {
     setQueue((prev) => {
@@ -112,8 +131,10 @@ export function useQueue() {
     currentIndex,
     hydrated,
     takeRestorePlayback,
+    playAllShuffled,
     playNow,
     addNext,
+    replaceTrack,
     removeAt,
     next,
     previous,

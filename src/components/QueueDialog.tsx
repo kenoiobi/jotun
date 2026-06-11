@@ -25,11 +25,19 @@ type Props = {
 export function QueueDialog({ queue, currentIndex, onSelect, onRemove }: Props) {
   return (
     <Dialog>
-      <DialogTrigger render={<Button variant="outline" size="sm" className="gap-1.5" />}>
+      <DialogTrigger
+        render={
+          <Button
+            variant="outline"
+            size="sm"
+            className="gap-1 px-2"
+            aria-label={`Queue${queue.length > 0 ? `, ${queue.length} tracks` : ""}`}
+          />
+        }
+      >
         <ListOrdered className="size-3.5" />
-        Queue
         {queue.length > 0 && (
-          <span className="rounded-full bg-muted px-1.5 text-[10px] font-medium tabular-nums">
+          <span className="min-w-4 text-center text-[10px] font-medium tabular-nums">
             {queue.length}
           </span>
         )}
