@@ -151,7 +151,13 @@ function AppShellContent() {
               onUpdate={setActivePlaylist}
             />
           ) : eqPanelOpen ? (
-            <EqPanel track={player.track} isPlaying={player.isPlaying} eq={player.eq} />
+            <EqPanel
+              track={player.track}
+              isPlaying={player.isPlaying}
+              eq={player.eq}
+              volume={player.volume}
+              onVolumeChange={player.setVolume}
+            />
           ) : (
             <SearchResults
               results={searchResults}

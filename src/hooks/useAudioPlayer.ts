@@ -6,14 +6,15 @@ import { EqEngine } from "@/lib/eq/eq-engine";
 import {
   loadBypass,
   loadEqProfile,
-  loadTier,
+  loadSongTier,
   saveBypass,
   saveEqProfile,
-  saveTier,
+  saveSongTier,
 } from "@/lib/eq/eq-storage";
 import { EQ_TIER_MODE, type EqTier } from "@/lib/eq/types";
 import { patchPlayerSession } from "@/lib/player-session-storage";
-import { prepareTrack, streamUrl, type Track } from "@/lib/api";
+import { prepareTrack, saveSongVolume, streamUrl, type Track } from "@/lib/api";
+import { clampVolume, DEFAULT_VOLUME, resolveVolume } from "@/lib/volume";
 
 export type LoadTrackOptions = {
   autoplay?: boolean;
@@ -80,6 +81,32 @@ async function waitForAudioRef(
   return audioRef.current;
 }
 
+const LOAD_TRACK_TIMEOUT_MS = 120_000;
+const PLAY_START_TIMEOUT_MS = 8_000;
+
+async function withTimeout<T>(promise: Promise<T>, timeoutMs: number, label: string) {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+
+  try {
+    return await Promise.race([
+      promise,
+      new Promise<T>((_, reject) => {
+        timer = setTimeout(() => reject(new Error(`${label} timed out`)), timeoutMs);
+      }),
+    ]);
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
+
+function tryResumeAudioContext(ctx: AudioContext) {
+  if (ctx.state !== "suspended") return;
+
+  void ctx.resume().catch(() => {
+    // Browsers require a user gesture; resume happens via primeAudioContext on click/key.
+  });
+}
+
 type PlayerState = {
   track: Track | null;
   isPlaying: boolean;
@@ -116,6 +143,7 @@ export function useAudioPlayer(onEnded?: () => void) {
   const analyzerRef = useRef<AudioMotionAnalyzer | null>(null);
   const graphReadyRef = useRef(false);
   const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const volumeSaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const trackRef = useRef<Track | null>(null);
   const loadGenerationRef = useRef(0);
   const onEndedRef = useRef(onEnded);
@@ -133,11 +161,34 @@ export function useAudioPlayer(onEnded?: () => void) {
     errorCause: null,
   });
 
-  const [tier, setTierState] = useState<EqTier>(() => loadTier());
+  const activeTierRef = useRef<EqTier | null>(null);
+  const [tier, setTierState] = useState<EqTier>("beginner");
   const [bypass, setBypassState] = useState(() => loadBypass());
   const [gains, setGains] = useState<number[]>([]);
   const [bands, setBands] = useState<AnalyzerBarData[]>([]);
   const [analyzerVersion, setAnalyzerVersion] = useState(0);
+  const [volume, setVolumeState] = useState(DEFAULT_VOLUME);
+  const volumeRef = useRef(volume);
+  volumeRef.current = volume;
+
+  const applyVolume = useCallback((value: number) => {
+    const clamped = clampVolume(value);
+    const audio = audioRef.current;
+    if (audio) {
+      audio.volume = clamped;
+    }
+    setVolumeState(clamped);
+    return clamped;
+  }, []);
+
+  const persistVolume = useCallback((videoId: string, nextVolume: number) => {
+    if (volumeSaveTimerRef.current) {
+      clearTimeout(volumeSaveTimerRef.current);
+    }
+    volumeSaveTimerRef.current = setTimeout(() => {
+      void saveSongVolume(videoId, nextVolume);
+    }, 500);
+  }, []);
 
   const persistProfile = useCallback(
     (videoId: string, nextTier: EqTier, nextGains: number[]) => {
@@ -174,6 +225,14 @@ export function useAudioPlayer(onEnded?: () => void) {
     [applyGainsToEngine]
   );
 
+  const primeAudioContext = useCallback(() => {
+    if (!audioCtxRef.current || audioCtxRef.current.state === "closed") {
+      audioCtxRef.current = new AudioContext();
+    }
+
+    tryResumeAudioContext(audioCtxRef.current);
+  }, []);
+
   const rebuildEqChain = useCallback(
     async (nextTier: EqTier, videoId?: string) => {
       const ctx = audioCtxRef.current;
@@ -198,6 +257,8 @@ export function useAudioPlayer(onEnded?: () => void) {
       setBands(nextBands);
       setAnalyzerVersion((value) => value + 1);
 
+      activeTierRef.current = nextTier;
+
       if (videoId) {
         await applySongEq(videoId, nextTier);
       } else {
@@ -208,25 +269,29 @@ export function useAudioPlayer(onEnded?: () => void) {
   );
 
   const ensureGraph = useCallback(
-    async (audio: HTMLAudioElement, videoId?: string) => {
+    async (audio: HTMLAudioElement, videoId?: string, songTier?: EqTier) => {
       if (!audioCtxRef.current || audioCtxRef.current.state === "closed") {
         audioCtxRef.current = new AudioContext();
       }
 
       const ctx = audioCtxRef.current;
-      if (ctx.state === "suspended") {
-        await ctx.resume();
-      }
+      tryResumeAudioContext(ctx);
 
       if (!eqRef.current) {
         eqRef.current = new EqEngine(ctx);
         eqRef.current.connectToDestination(ctx.destination);
       }
 
-      if (!analyzerRef.current) {
-        await rebuildEqChain(tier, videoId);
+      const activeTier = songTier ?? tier;
+      const tierChanged =
+        activeTierRef.current !== null && activeTierRef.current !== activeTier;
+
+      if (!analyzerRef.current || tierChanged) {
+        setTierState(activeTier);
+        await rebuildEqChain(activeTier, videoId);
       } else if (videoId) {
-        await applySongEq(videoId, tier);
+        setTierState(activeTier);
+        await applySongEq(videoId, activeTier);
       }
 
       if (!sourceRef.current) {
@@ -278,54 +343,59 @@ export function useAudioPlayer(onEnded?: () => void) {
       });
 
       try {
-        await prepareTrack(track.videoId);
-        if (loadId !== loadGenerationRef.current) return;
+        await withTimeout(
+          (async () => {
+            const prepared = await prepareTrack(track.videoId);
+            if (loadId !== loadGenerationRef.current) return;
 
-        const audio = (await waitForAudioRef(audioRef)) ?? audioRef.current;
-        if (!audio) {
-          commit({
-            isLoading: false,
-            isPlaying: false,
-            error: "Audio player not ready",
-            errorCause: null,
-          });
-          return;
-        }
+            const audio = (await waitForAudioRef(audioRef)) ?? audioRef.current;
+            if (!audio) {
+              throw new Error("Audio player not ready");
+            }
 
-        audio.src = streamUrl(track.videoId);
-        audio.load();
-        await ensureGraph(audio, track.videoId);
-        if (loadId !== loadGenerationRef.current) return;
+            audio.src = streamUrl(track.videoId);
+            audio.load();
+            const songTier = await loadSongTier(track.videoId, prepared.song.preferredEqTier);
+            applyVolume(resolveVolume(prepared.song.volume));
+            await ensureGraph(audio, track.videoId, songTier);
+            if (loadId !== loadGenerationRef.current) return;
 
-        await applyStartTime(audio, startTime);
+            await applyStartTime(audio, startTime);
 
-        const resolvedTime = audio.currentTime;
-        persistPlayback(track, resolvedTime, false);
+            const resolvedTime = audio.currentTime;
+            persistPlayback(track, resolvedTime, false);
 
-        if (autoplay) {
-          try {
-            await audio.play();
-            commit({
-              isPlaying: true,
-              isLoading: false,
-              currentTime: resolvedTime,
-            });
-            persistPlayback(track, resolvedTime, true);
-          } catch {
+            if (autoplay) {
+              try {
+                await withTimeout(audio.play(), PLAY_START_TIMEOUT_MS, "Playback start");
+                commit({
+                  isPlaying: true,
+                  isLoading: false,
+                  currentTime: resolvedTime,
+                });
+                persistPlayback(track, resolvedTime, true);
+              } catch {
+                commit({
+                  isPlaying: false,
+                  isLoading: false,
+                  currentTime: resolvedTime,
+                });
+              }
+              return;
+            }
+
             commit({
               isPlaying: false,
               isLoading: false,
               currentTime: resolvedTime,
             });
-          }
-        } else {
-          commit({
-            isPlaying: false,
-            isLoading: false,
-            currentTime: resolvedTime,
-          });
-        }
+          })(),
+          LOAD_TRACK_TIMEOUT_MS,
+          "Track load"
+        );
       } catch (error) {
+        if (loadId !== loadGenerationRef.current) return;
+
         commit({
           isLoading: false,
           isPlaying: false,
@@ -334,16 +404,32 @@ export function useAudioPlayer(onEnded?: () => void) {
         });
       }
     },
-    [ensureGraph, persistPlayback]
+    [applyVolume, ensureGraph, persistPlayback]
   );
 
+  const setVolume = useCallback(
+    (value: number) => {
+      const next = applyVolume(value);
+      if (state.track?.videoId) {
+        persistVolume(state.track.videoId, next);
+      }
+    },
+    [applyVolume, persistVolume, state.track?.videoId]
+  );
+
+  const pause = useCallback(() => {
+    const audio = audioRef.current;
+    if (!audio?.src || audio.paused) return;
+
+    audio.pause();
+    setState((prev) => ({ ...prev, isPlaying: false }));
+  }, []);
+
   const toggle = useCallback(async () => {
+    primeAudioContext();
+
     const audio = audioRef.current;
     if (!audio?.src) return;
-
-    if (audioCtxRef.current?.state === "suspended") {
-      await audioCtxRef.current.resume();
-    }
 
     if (audio.paused) {
       try {
@@ -357,7 +443,7 @@ export function useAudioPlayer(onEnded?: () => void) {
 
     audio.pause();
     setState((prev) => ({ ...prev, isPlaying: false }));
-  }, []);
+  }, [primeAudioContext]);
 
   const seek = useCallback((time: number) => {
     const audio = audioRef.current;
@@ -389,7 +475,9 @@ export function useAudioPlayer(onEnded?: () => void) {
 
   const setTier = useCallback(
     (nextTier: EqTier) => {
-      saveTier(nextTier);
+      if (state.track?.videoId) {
+        saveSongTier(state.track.videoId, nextTier);
+      }
       setTierState(nextTier);
       void rebuildEqChain(nextTier, state.track?.videoId);
     },
@@ -414,14 +502,19 @@ export function useAudioPlayer(onEnded?: () => void) {
   );
 
   const resetEq = useCallback(() => {
+    const preservedVolume = volumeRef.current;
     const flat = gains.map(() => 0);
     applyGainsToEngine(flat, state.track?.videoId, tier);
-  }, [applyGainsToEngine, gains, state.track?.videoId, tier]);
+    applyVolume(preservedVolume);
+  }, [applyGainsToEngine, applyVolume, gains, state.track?.videoId, tier]);
 
   useEffect(() => {
-    const audio = new Audio();
-    audio.crossOrigin = "anonymous";
-    audioRef.current = audio;
+    let audio = audioRef.current;
+    if (!audio) {
+      audio = new Audio();
+      audio.crossOrigin = "anonymous";
+      audioRef.current = audio;
+    }
     setAudioReady(true);
 
     let persistTimer: ReturnType<typeof setTimeout> | null = null;
@@ -484,34 +577,21 @@ export function useAudioPlayer(onEnded?: () => void) {
       if (saveTimerRef.current) {
         clearTimeout(saveTimerRef.current);
       }
+      if (volumeSaveTimerRef.current) {
+        clearTimeout(volumeSaveTimerRef.current);
+      }
       if (persistTimer) {
         clearTimeout(persistTimer);
       }
 
       flushPlayback();
       audio.pause();
-      audio.src = "";
       audio.removeEventListener("timeupdate", onTimeUpdate);
       audio.removeEventListener("ended", handleEnded);
       audio.removeEventListener("play", onPlay);
       audio.removeEventListener("pause", onPause);
       window.removeEventListener("beforeunload", flushPlayback);
       document.removeEventListener("visibilitychange", onVisibilityChange);
-
-      analyzerRef.current?.destroy();
-      analyzerRef.current = null;
-      eqRef.current?.destroy();
-      eqRef.current = null;
-      sourceRef.current?.disconnect();
-      sourceRef.current = null;
-      graphReadyRef.current = false;
-
-      const ctx = audioCtxRef.current;
-      if (ctx && ctx.state !== "closed") {
-        void ctx.close();
-      }
-      audioCtxRef.current = null;
-      audioRef.current = null;
       setAudioReady(false);
     };
   }, []);
@@ -519,10 +599,14 @@ export function useAudioPlayer(onEnded?: () => void) {
   return {
     ...state,
     audioReady,
+    primeAudioContext,
     loadTrack,
+    pause,
     toggle,
     seek,
     skipBy,
+    volume,
+    setVolume,
     eq: {
       tier,
       bypass,
