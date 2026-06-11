@@ -19,6 +19,7 @@ router.get('/', () => {
 
 router.get('/health', [controllers.Health, 'show'])
 router.get('/search', [controllers.Search, 'index'])
+router.get('/search/alternatives', [controllers.Search, 'alternatives'])
 
 router.get('/songs/:videoId', [controllers.Songs, 'show'])
 router.post('/songs/:videoId/prepare', [controllers.Songs, 'prepare'])
