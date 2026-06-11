@@ -72,6 +72,6 @@ export default class SongsController {
 
   #streamUrl(videoId: string) {
     const base = env.get('APP_URL').replace(/\/$/, '')
-    return `${base}/api/stream/${videoId}`
+    return `${base}/stream/${videoId}`
   }
 }
