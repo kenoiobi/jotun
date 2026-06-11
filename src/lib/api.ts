@@ -2,6 +2,8 @@ import { getSearchCache, setSearchCache } from "@/lib/search-cache";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3333";
 
+import type { EqTier } from "@/lib/eq/types";
+
 export type Track = {
   id?: number;
   videoId: string;
@@ -11,6 +13,7 @@ export type Track = {
   thumbnailUrl: string | null;
   cached?: boolean;
   streamUrl?: string;
+  preferredEqTier?: EqTier | null;
 };
 
 export type PlaylistSummary = {
@@ -165,3 +168,20 @@ export async function addToPlaylist(playlistId: number, videoId: string) {
     body: JSON.stringify({ videoId }),
   });
 }
+
+export async function fetchSongPreferredTier(videoId: string): Promise<EqTier> {
+  const data = await api<{ tier: EqTier }>(
+    `/songs/${encodeURIComponent(videoId)}/eq/preferred-tier`,
+    undefined,
+    8_000
+  );
+  return data.tier;
+}
+
+export async function saveSongPreferredTier(videoId: string, tier: EqTier) {
+  await api<{ tier: EqTier }>(`/songs/${encodeURIComponent(videoId)}/eq/preferred-tier`, {
+    method: "PATCH",
+    body: JSON.stringify({ tier }),
+  });
+}
+

@@ -1,10 +1,23 @@
-import { fetchEqProfile, saveEqProfile as saveEqProfileApi, type EqTier } from "@/lib/api";
+import {
+  fetchEqProfile,
+  fetchSongPreferredTier,
+  saveEqProfile as saveEqProfileApi,
+  saveSongPreferredTier,
+  type EqTier,
+} from "@/lib/api";
 
 const BYPASS_KEY = "music-eq-bypass";
-const TIER_KEY = "music-eq-tier";
 
 function profileKey(videoId: string, tier: EqTier) {
   return `music-eq-${videoId}-${tier}`;
+}
+
+function songTierKey(videoId: string) {
+  return `music-eq-tier-${videoId}`;
+}
+
+function parseTier(value: unknown): EqTier {
+  return value === "advanced" ? "advanced" : "beginner";
 }
 
 export function loadBypass(): boolean {
@@ -16,14 +29,39 @@ export function saveBypass(enabled: boolean) {
   localStorage.setItem(BYPASS_KEY, String(enabled));
 }
 
-export function loadTier(): EqTier {
+function loadSongTierLocal(videoId: string): EqTier {
   if (typeof window === "undefined") return "beginner";
-  const value = localStorage.getItem(TIER_KEY);
-  return value === "advanced" ? "advanced" : "beginner";
+  return parseTier(localStorage.getItem(songTierKey(videoId)));
 }
 
-export function saveTier(tier: EqTier) {
-  localStorage.setItem(TIER_KEY, tier);
+function saveSongTierLocal(videoId: string, tier: EqTier) {
+  localStorage.setItem(songTierKey(videoId), tier);
+}
+
+export async function loadSongTier(
+  videoId: string,
+  hinted?: EqTier | null
+): Promise<EqTier> {
+  if (hinted === "beginner" || hinted === "advanced") {
+    saveSongTierLocal(videoId, hinted);
+    return hinted;
+  }
+
+  try {
+    const tier = await fetchSongPreferredTier(videoId);
+    saveSongTierLocal(videoId, tier);
+    return tier;
+  } catch {
+    return loadSongTierLocal(videoId);
+  }
+}
+
+export function saveSongTier(videoId: string, tier: EqTier) {
+  saveSongTierLocal(videoId, tier);
+
+  void saveSongPreferredTier(videoId, tier).catch(() => {
+    // local cache updated; retry on next tier change
+  });
 }
 
 function loadEqProfileLocal(videoId: string, tier: EqTier): number[] | null {
@@ -60,6 +98,7 @@ export async function loadEqProfile(videoId: string, tier: EqTier): Promise<numb
 
 export async function saveEqProfile(videoId: string, tier: EqTier, gains: number[]) {
   saveEqProfileLocal(videoId, tier, gains);
+  saveSongTierLocal(videoId, tier);
 
   try {
     await saveEqProfileApi(videoId, tier, gains);
