@@ -24,7 +24,7 @@ node ace migration:run
 npm run dev
 ```
 
-Health check: http://localhost:3333/api/health
+Health check: http://localhost:3333/health
 
 ## Docker
 
