@@ -73,7 +73,7 @@ async function api<T>(path: string, init?: RequestInit, timeoutMs = 30_000): Pro
 }
 
 export function streamUrl(videoId: string) {
-  return `${API_URL}/api/stream/${videoId}`;
+  return `${API_URL}/stream/${videoId}`;
 }
 
 export type SearchTracksResponse = {
@@ -88,7 +88,7 @@ export async function searchTracks(query: string): Promise<SearchTracksResponse>
   }
 
   const data = await api<{ results: Track[]; cached?: boolean }>(
-    `/api/search?q=${encodeURIComponent(query)}`
+    `/search?q=${encodeURIComponent(query)}`
   );
 
   setSearchCache(query, data.results);
@@ -105,7 +105,7 @@ export type EqProfile = {
 };
 
 export async function prepareTrack(videoId: string) {
-  const data = await api<{ song: Track; streamUrl: string }>(`/api/songs/${videoId}/prepare`, {
+  const data = await api<{ song: Track; streamUrl: string }>(`/songs/${videoId}/prepare`, {
     method: "POST",
   });
   return data;
@@ -113,7 +113,7 @@ export async function prepareTrack(videoId: string) {
 
 export async function fetchEqProfile(videoId: string, tier: EqTier): Promise<number[] | null> {
   const response = await fetchWithTimeout(
-    `/api/songs/${encodeURIComponent(videoId)}/eq?tier=${tier}`,
+    `/songs/${encodeURIComponent(videoId)}/eq?tier=${tier}`,
     undefined,
     8_000
   );
@@ -135,19 +135,19 @@ export async function fetchEqProfile(videoId: string, tier: EqTier): Promise<num
 }
 
 export async function saveEqProfile(videoId: string, tier: EqTier, gains: number[]) {
-  await api<{ profile: EqProfile }>(`/api/songs/${encodeURIComponent(videoId)}/eq`, {
+  await api<{ profile: EqProfile }>(`/songs/${encodeURIComponent(videoId)}/eq`, {
     method: "PUT",
     body: JSON.stringify({ tier, gains }),
   });
 }
 
 export async function listPlaylists() {
-  const data = await api<{ playlists: PlaylistSummary[] }>("/api/playlists");
+  const data = await api<{ playlists: PlaylistSummary[] }>("/playlists");
   return data.playlists;
 }
 
 export async function createPlaylist(name: string) {
-  const data = await api<{ playlist: PlaylistSummary }>("/api/playlists", {
+  const data = await api<{ playlist: PlaylistSummary }>("/playlists", {
     method: "POST",
     body: JSON.stringify({ name }),
   });
@@ -155,12 +155,12 @@ export async function createPlaylist(name: string) {
 }
 
 export async function getPlaylist(id: number) {
-  const data = await api<{ playlist: PlaylistDetail }>(`/api/playlists/${id}`);
+  const data = await api<{ playlist: PlaylistDetail }>(`/playlists/${id}`);
   return data.playlist;
 }
 
 export async function addToPlaylist(playlistId: number, videoId: string) {
-  await api(`/api/playlists/${playlistId}/songs`, {
+  await api(`/playlists/${playlistId}/songs`, {
     method: "POST",
     body: JSON.stringify({ videoId }),
   });
