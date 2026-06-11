@@ -6,6 +6,8 @@ import PlaylistSong from '#models/playlist_song'
 import Playlist from '#models/playlist'
 
 export default class Song extends BaseModel {
+  static readonly DEFAULT_VOLUME = 0.5
+
   @column({ isPrimary: true })
   declare id: number
 
@@ -32,6 +34,9 @@ export default class Song extends BaseModel {
 
   @column()
   declare preferredEqTier: EqTier | null
+
+  @column()
+  declare volume: number | null
 
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime
@@ -67,6 +72,7 @@ export default class Song extends BaseModel {
       thumbnailUrl: this.thumbnailUrl,
       cached: this.isCached,
       preferredEqTier: this.preferredEqTier,
+      volume: this.volume ?? Song.DEFAULT_VOLUME,
     }
   }
 }

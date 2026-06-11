@@ -5,6 +5,15 @@ import Song from '#models/song'
 import SongService from '#services/song_service'
 import { ytDlpErrorBody } from '#exceptions/yt_dlp_error'
 import env from '#start/env'
+import vine from '@vinejs/vine'
+
+const DEFAULT_VOLUME = 0.5
+
+const volumeValidator = vine.compile(
+  vine.object({
+    volume: vine.number().min(0).max(1),
+  })
+)
 
 const mimeByExtension: Record<string, string> = {
   '.webm': 'audio/webm',
@@ -38,6 +47,28 @@ export default class SongsController {
     } catch (error) {
       return response.badRequest(ytDlpErrorBody(error, 'Prepare failed'))
     }
+  }
+
+  async showVolume({ params, response }: HttpContext) {
+    const song = await Song.findBy('invidiousVideoId', params.videoId)
+    if (!song) {
+      return response.notFound({ error: 'Song not found' })
+    }
+
+    return response.ok({ volume: song.volume ?? DEFAULT_VOLUME })
+  }
+
+  async updateVolume({ params, request, response }: HttpContext) {
+    const song = await Song.findBy('invidiousVideoId', params.videoId)
+    if (!song) {
+      return response.notFound({ error: 'Song not found' })
+    }
+
+    const payload = await request.validateUsing(volumeValidator)
+    song.volume = payload.volume
+    await song.save()
+
+    return response.ok({ volume: song.volume })
   }
 
   async stream({ params, request, response }: HttpContext) {
