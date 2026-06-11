@@ -18,6 +18,15 @@ export default class PlaylistSong extends BaseModel {
   @column()
   declare position: number
 
+  @column({ columnName: 'spotify_track_id' })
+  declare spotifyTrackId: string | null
+
+  @column({ columnName: 'spotify_title' })
+  declare spotifyTitle: string | null
+
+  @column({ columnName: 'spotify_artist' })
+  declare spotifyArtist: string | null
+
   @belongsTo(() => Playlist)
   declare playlist: BelongsTo<typeof Playlist>
 

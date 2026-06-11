@@ -38,3 +38,18 @@ router.put('/playlists/:id', [controllers.Playlists, 'update'])
 router.delete('/playlists/:id', [controllers.Playlists, 'destroy'])
 router.post('/playlists/:id/songs', [controllers.Playlists, 'addSong'])
 router.delete('/playlists/:id/songs/:videoId', [controllers.Playlists, 'removeSong'])
+router.put('/playlists/:id/songs/:videoId', [controllers.Playlists, 'replaceSong'])
+router.post('/playlists/:id/songs/:videoId/spotify/refresh', [
+  controllers.Playlists,
+  'refreshSpotifyMetadata',
+])
+router.post('/playlists/:id/spotify/sync', [controllers.Playlists, 'syncSpotify'])
+router.post('/playlists/:id/spotify/link', [controllers.Playlists, 'linkSpotify'])
+
+router.get('/spotify/status', [controllers.Spotify, 'status'])
+router.get('/spotify/login', [controllers.Spotify, 'login'])
+router.get('/spotify/callback', [controllers.Spotify, 'callback'])
+router.delete('/spotify/token', [controllers.Spotify, 'disconnect'])
+router.get('/spotify/playlists', [controllers.Spotify, 'playlists'])
+router.post('/spotify/playlists/:playlistId/preview', [controllers.Spotify, 'previewPlaylist'])
+router.post('/spotify/playlists/:playlistId/import', [controllers.Spotify, 'importPlaylist'])

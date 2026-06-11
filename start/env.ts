@@ -32,4 +32,10 @@ export default await Env.create(new URL('../', import.meta.url), {
 
   // yt-dlp
   YT_DLP_PATH: Env.schema.string.optional(),
+
+  // Spotify (Web API — OAuth via Ally)
+  SPOTIFY_CLIENT_ID: Env.schema.string.optional(),
+  SPOTIFY_CLIENT_SECRET: Env.schema.string.optional(),
+  SPOTIFY_WEB_APP_URL: Env.schema.string.optional(),
+  SPOTIFY_REFRESH_TOKEN: Env.schema.string.optional(),
 })

@@ -50,7 +50,7 @@ export class EqProfileSchema extends BaseModel {
 }
 
 export class PlaylistSongSchema extends BaseModel {
-  static $columns = ['id', 'playlistId', 'position', 'songId'] as const
+  static $columns = ['id', 'playlistId', 'position', 'songId', 'spotifyArtist', 'spotifyTitle', 'spotifyTrackId'] as const
   $columns = PlaylistSongSchema.$columns
   @column({ isPrimary: true })
   declare id: number
@@ -60,10 +60,16 @@ export class PlaylistSongSchema extends BaseModel {
   declare position: number
   @column()
   declare songId: number
+  @column()
+  declare spotifyArtist: string | null
+  @column()
+  declare spotifyTitle: string | null
+  @column()
+  declare spotifyTrackId: string | null
 }
 
 export class PlaylistSchema extends BaseModel {
-  static $columns = ['createdAt', 'id', 'name', 'updatedAt'] as const
+  static $columns = ['createdAt', 'id', 'name', 'spotifyPlaylistId', 'spotifySnapshotId', 'updatedAt'] as const
   $columns = PlaylistSchema.$columns
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime
@@ -71,12 +77,16 @@ export class PlaylistSchema extends BaseModel {
   declare id: number
   @column()
   declare name: string
+  @column()
+  declare spotifyPlaylistId: string | null
+  @column()
+  declare spotifySnapshotId: string | null
   @column.dateTime({ autoCreate: true, autoUpdate: true })
   declare updatedAt: DateTime | null
 }
 
 export class SongSchema extends BaseModel {
-  static $columns = ['artist', 'cachedAt', 'cachedPath', 'createdAt', 'duration', 'id', 'invidiousVideoId', 'thumbnailUrl', 'title', 'updatedAt'] as const
+  static $columns = ['artist', 'cachedAt', 'cachedPath', 'createdAt', 'duration', 'id', 'invidiousVideoId', 'preferredEqTier', 'thumbnailUrl', 'title', 'updatedAt', 'volume'] as const
   $columns = SongSchema.$columns
   @column()
   declare artist: string
@@ -93,9 +103,30 @@ export class SongSchema extends BaseModel {
   @column()
   declare invidiousVideoId: string
   @column()
+  declare preferredEqTier: string | null
+  @column()
   declare thumbnailUrl: string | null
   @column()
   declare title: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+  @column()
+  declare volume: number | null
+}
+
+export class SpotifyCredentialSchema extends BaseModel {
+  static $columns = ['createdAt', 'displayName', 'id', 'refreshToken', 'spotifyUserId', 'updatedAt'] as const
+  $columns = SpotifyCredentialSchema.$columns
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare displayName: string | null
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare refreshToken: string
+  @column()
+  declare spotifyUserId: string | null
   @column.dateTime({ autoCreate: true, autoUpdate: true })
   declare updatedAt: DateTime | null
 }

@@ -3,6 +3,7 @@ import { spawn } from 'node:child_process'
 import { join } from 'node:path'
 import YtDlpError from '#exceptions/yt_dlp_error'
 import SearchCacheService from '#services/search_cache_service'
+import { parseYoutubeVideoId } from '../utils/youtube_url.js'
 import env from '#start/env'
 
 const SEARCH_LIMIT = 15
@@ -64,10 +65,17 @@ export type SearchResponse = {
 export default class YtDlpService {
   #searchCache = SearchCacheService.shared()
 
-  async search(query: string): Promise<SearchResponse> {
-    const cached = this.#searchCache.get(query)
-    if (cached) {
-      return { results: cached, cached: true }
+  async search(query: string, options?: { skipCache?: boolean }): Promise<SearchResponse> {
+    const videoId = parseYoutubeVideoId(query)
+    if (videoId) {
+      return this.#resolveVideoSearch(query, videoId)
+    }
+
+    if (!options?.skipCache) {
+      const cached = this.#searchCache.get(query)
+      if (cached) {
+        return { results: cached, cached: true }
+      }
     }
 
     const stdout = await this.#run(
@@ -88,6 +96,37 @@ export default class YtDlpService {
       .map((entry) => this.#mapSearchEntry(entry))
 
     this.#searchCache.set(query, results)
+    return { results, cached: false }
+  }
+
+  async searchMusic(query: string, options?: { skipCache?: boolean }): Promise<SearchResponse> {
+    const cacheKey = `music:${query}`
+    if (!options?.skipCache) {
+      const cached = this.#searchCache.get(cacheKey)
+      if (cached) {
+        return { results: cached, cached: true }
+      }
+    }
+
+    const url = `https://music.youtube.com/search?q=${encodeURIComponent(query)}`
+    const stdout = await this.#run(
+      [
+        '--flat-playlist',
+        '--dump-single-json',
+        '--no-warnings',
+        '--playlist-end',
+        String(SEARCH_LIMIT),
+        url,
+      ],
+      SEARCH_TIMEOUT_MS
+    )
+
+    const payload = this.#parseJson<YtDlpPlaylistJson>(stdout, 'music search')
+    const results = (payload.entries ?? [])
+      .filter((entry) => entry.id && entry.title && /^[\w-]{11}$/.test(entry.id))
+      .map((entry) => this.#mapSearchEntry(entry))
+
+    this.#searchCache.set(cacheKey, results)
     return { results, cached: false }
   }
 
@@ -129,6 +168,28 @@ export default class YtDlpService {
   toSongMetadata(video: VideoMetadata) {
     return {
       invidiousVideoId: video.videoId,
+      title: video.title,
+      artist: video.artist,
+      duration: video.duration,
+      thumbnailUrl: video.thumbnailUrl,
+    }
+  }
+
+  async #resolveVideoSearch(query: string, videoId: string): Promise<SearchResponse> {
+    const cached = this.#searchCache.get(query)
+    if (cached) {
+      return { results: cached, cached: true }
+    }
+
+    const video = await this.getVideo(videoId)
+    const results = [this.#toSearchResult(video)]
+    this.#searchCache.set(query, results)
+    return { results, cached: false }
+  }
+
+  #toSearchResult(video: VideoMetadata): SearchResult {
+    return {
+      videoId: video.videoId,
       title: video.title,
       artist: video.artist,
       duration: video.duration,

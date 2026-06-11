@@ -12,4 +12,5 @@ export const controllers = {
   Profile: () => import('#controllers/profile_controller'),
   Search: () => import('#controllers/search_controller'),
   Songs: () => import('#controllers/songs_controller'),
+  Spotify: () => import('#controllers/spotify_controller'),
 }

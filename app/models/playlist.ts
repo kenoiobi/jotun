@@ -10,6 +10,12 @@ export default class Playlist extends BaseModel {
   @column()
   declare name: string
 
+  @column()
+  declare spotifyPlaylistId: string | null
+
+  @column()
+  declare spotifySnapshotId: string | null
+
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime
 
@@ -20,7 +26,7 @@ export default class Playlist extends BaseModel {
     pivotTable: 'playlist_songs',
     pivotForeignKey: 'playlist_id',
     pivotRelatedForeignKey: 'song_id',
-    pivotColumns: ['position'],
+    pivotColumns: ['position', 'spotify_track_id', 'spotify_title', 'spotify_artist'],
   })
   declare songs: ManyToMany<typeof Song>
 }
