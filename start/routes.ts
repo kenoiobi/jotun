@@ -12,7 +12,8 @@ import { controllers } from '#generated/controllers'
 
 router.get('/', () => {
   return {
-    service: 'music-api',
+    service: 'jotun-api',
+    realm: 'Jötunheim',
     docs: '/health',
   }
 })

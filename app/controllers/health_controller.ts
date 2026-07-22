@@ -4,7 +4,7 @@ export default class HealthController {
   show({ response }: HttpContext) {
     return response.ok({
       status: 'ok',
-      service: 'music-api',
+      service: 'jotun-api',
     })
   }
 }
