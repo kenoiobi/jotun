@@ -33,28 +33,30 @@ See [PLAN.md](./PLAN.md) for architecture and feature roadmap.
 ./scripts/bootstrap-invidious.sh
 ```
 
-2. Copy env and set secrets:
+2. Copy env and set secrets at the **repo root**:
 
 ```bash
-cp .env.example .env
-# set APP_KEY, INVIDIOUS_* values
+cp ../.env.example ../.env
+# set APP_KEY, APP_URL, Spotify credentials, etc.
 ```
 
-Generate an Adonis app key from `music-api`:
+Generate an Adonis app key:
 
 ```bash
 cd ../music-api
-node ace generate:key
+node ace.js generate:key   # writes APP_KEY into ../.env
 ```
 
 3. Start the stack:
 
 ```bash
 docker compose up --build
+docker compose exec api node ace migration:run   # after schema changes
 ```
 
 - Web: http://localhost:3000
-- API health: http://localhost:3333/api/health
+- API health: http://localhost:3333/health
+- DB + audio cache: `../data/` (repo root, Docker only)
 - Invidious (internal): http://invidious:3000
 
 ## Local development (without Docker)
@@ -67,4 +69,4 @@ cd ../music-api && npm run dev
 cd ../music-web && npm run dev
 ```
 
-Copy `.env.example` to `.env` in each app repo as needed.
+Edit `../.env` at repo root (secrets + prod URLs). `./run.sh` copies it to `music-api/.env.local` with dev overrides (`tmp/` db, local URLs). Dev and Docker use separate databases.

@@ -2,11 +2,16 @@ services:
   web:
     build:
       context: ../music-web
+      args:
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-same-origin}
+        API_INTERNAL_URL: ${API_INTERNAL_URL:-http://api:3333}
     restart: unless-stopped
     ports:
-      - "3000:3000"
+      - "${WEB_PORT:-3000}:${WEB_PORT:-3000}"
+    env_file: ../.env
     environment:
-      NEXT_PUBLIC_API_URL: http://localhost:3333
+      PORT: ${WEB_PORT:-3000}
+      HOSTNAME: 0.0.0.0
     depends_on:
       api:
         condition: service_started
@@ -16,19 +21,12 @@ services:
       context: ../music-api
     restart: unless-stopped
     ports:
-      - "3333:3333"
+      - "${API_PORT:-3333}:${API_PORT:-3333}"
+    env_file: ../.env
     environment:
-      TZ: UTC
-      NODE_ENV: production
-      PORT: 3333
-      HOST: 0.0.0.0
-      LOG_LEVEL: info
-      APP_KEY: ${APP_KEY}
-      APP_URL: http://localhost:3333
-      SESSION_DRIVER: cookie
+      PORT: ${API_PORT:-3333}
       SQLITE_PATH: /app/data/db.sqlite3
       CACHE_DIR: /app/data/cache
-      CACHE_MAX_GB: 5
     volumes:
-      - ./data/db:/app/data
-      - ./data/cache:/app/data/cache
+      - ../data/db:/app/data
+      - ../data/cache:/app/data/cache
