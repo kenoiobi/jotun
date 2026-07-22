@@ -1,4 +1,4 @@
-# Jotun (monorepo)
+# Jotun
 
 Self-hosted music player: Next.js web app, Adonis API, yt-dlp audio cache.
 
