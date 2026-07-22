@@ -1,0 +1,14 @@
+Jotun — Credits
+
+Theme backgrounds (Unsplash)
+
+Dark mode
+  Photo by Michael Pointner on Unsplash
+  Photographer: https://unsplash.com/@pino_rumbero?utm_source=unsplash&utm_medium=referral&utm_content=creditCopyText
+  Photo: https://unsplash.com/photos/a-snowy-path-in-a-wooded-area-with-trees-7Ifa-_QkDiU?utm_source=unsplash&utm_medium=referral&utm_content=creditCopyText
+  Note: Image flipped horizontally for layout.
+
+Light mode
+  Photo by iuliu illes on Unsplash
+  Photographer: https://unsplash.com/@illes_cristi?utm_source=unsplash&utm_medium=referral&utm_content=creditCopyText
+  Photo: https://unsplash.com/photos/a-couple-of-trees-that-are-in-the-snow-HLo10Wrv2x4?utm_source=unsplash&utm_medium=referral&utm_content=creditCopyText
