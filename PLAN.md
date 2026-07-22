@@ -97,66 +97,62 @@ services:
   # optional: redis for job queue / cache index
 ```
 
-### Repo layout (planned)
+### Repo layout
 
-**One git repo per service** — no monorepo. Each repo has its own history, tags, and CI. Docker Compose ties them together at deploy time via build contexts / image tags.
+**Single monorepo** (merged from the former `music` / `music-api` / `music-web` trees via `git subtree`).
 
-| Repo | Owns |
+| Path | Owns |
 |------|------|
-| **`music`** (deploy) | `PLAN.md`, `docker-compose.yml`, volume mounts, tunnel docs |
-| **`music-web`** | Next.js app — UI, Web Audio, playback |
-| **`music-api`** | Adonis API — cache, Invidious proxy, playlists, EQ persistence |
-
-Local checkout (sibling directories):
+| **`apps/web`** | Next.js — UI, Web Audio, playback |
+| **`apps/api`** | Adonis — yt-dlp search/download, cache, playlists, EQ, Spotify |
+| **repo root** | `PLAN.md`, `docker-compose.yml`, `run.sh`, `proxy.mjs`, `.env.example`, `data/` |
 
 ```
-~/code/
-├── music/                  # git: deploy + docs
-│   ├── PLAN.md             # this file
-│   ├── docker-compose.yml
-│   └── data/
-│       ├── cache/          # audio files (volume)
-│       └── db/             # SQLite (if used)
-├── music-web/              # git: Next.js
-└── music-api/              # git: Adonis
+.
+├── apps/api/
+├── apps/web/
+├── data/                  # db + audio cache volumes (contents gitignored)
+├── docs/COMMITS.md        # atomic commit conventions
+├── docker-compose.yml
+├── run.sh
+└── PLAN.md                # this file
 ```
 
-`docker-compose.yml` references sibling paths, e.g. `../music-web` and `../music-api`, or pinned image tags in production.
+Compose build contexts: `./apps/web`, `./apps/api`.
 
 ### Git workflow
 
-#### Per-repo rules
+#### Monorepo rules
 
-- **Never nest repos** — `music-web` and `music-api` are independent clones, not subfolders inside `music`.
-- **Scope commits to one repo** — a change that spans web + api is **two commits** (one per repo), ideally with matching PRs.
-- **Deploy repo stays thin** — `music` only commits compose, env examples, and docs; no application source.
-- **Branch naming** — `feat/…`, `fix/…`, `chore/…` in each repo independently.
-- **Tags / releases** — version and tag `music-web` and `music-api` separately; `docker-compose.yml` pins compatible pairs.
+- **One remote** — clone once; no sibling checkouts required.
+- **Scope by path** — prefer commits that touch one area (`apps/api`, `apps/web`, or root deploy/docs). Cross-cutting features = a short series of atomic commits (API → web → compose/env if needed).
+- **Branch naming** — `feat/…`, `fix/…`, `chore/…`.
+- **Tags / releases** — tag the monorepo; compose builds from the same revision.
 
 #### Atomic commits
 
-Each commit should be a **single, reviewable unit of work** that could be reverted without collateral damage.
+Each commit should be a **single, reviewable unit of work** that could be reverted without collateral damage. Full guide: [docs/COMMITS.md](./docs/COMMITS.md).
 
 | Do | Don't |
 |----|-------|
 | One logical change per commit | Mix unrelated fixes (e.g. EQ slider + playlist API) |
-| Commit compiles / passes lint in that repo | "WIP" dumps at end of day |
+| Commit leaves the tree coherent | "WIP" dumps at end of day |
 | Include only files that change for that reason | Drive-by refactors bundled with a feature |
-| Write a message that states **why** | Vague messages (`fix stuff`, `updates`) |
+| Message states **why**; use `type(scope):` | Vague messages (`fix stuff`, `updates`) |
 
 **Examples (good):**
 
-- `music-api`: `add GET /api/songs/:id/eq with tier query param`
-- `music-web`: `wire EqEngine bypass toggle to settings.eq_bypass`
-- `music`: `pin api v0.2.0 and web v0.2.0 in compose`
+- `feat(api): add GET /songs/:id/eq with tier query param`
+- `feat(web): wire EqEngine bypass toggle to settings.eq_bypass`
+- `chore(deploy): bump CACHE_MAX_GB default in compose`
 
-**Cross-repo features** — land as a small commit series:
+**Cross-app features** — land as a small commit series:
 
 1. API: schema + endpoint (atomic)
 2. Web: client call + UI (atomic)
-3. Deploy: compose/env bump if needed (atomic)
+3. Root: compose/env bump if needed (atomic)
 
-Revert order is the reverse. No squashing across repos.
+Revert order is the reverse.
 
 ---
 
@@ -550,3 +546,4 @@ Mobile (responsive web, PWA, Capacitor APK) discussed and **parked** — WebView
 | 2026-06-07 | EQ bypass is **global** (not per song); persisted in settings |
 | 2026-06-07 | **Mobile deferred** — desktop browser only for v1 |
 | 2026-06-07 | **Git per repo** — separate `music`, `music-web`, `music-api` repos; atomic commit conventions |
+| 2026-07-21 | **Monorepo** — subtree-merge into one repo (`apps/api`, `apps/web`); see `docs/COMMITS.md` |
