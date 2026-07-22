@@ -1,0 +1,31 @@
+# Secrets
+.env
+.env.local
+**/.env.local
+
+# Legacy pre-monorepo checkouts (safe to delete after verifying)
+.legacy/
+
+# Runtime / local data
+data/db/*
+!data/db/.gitkeep
+data/cache/*
+!data/cache/.gitkeep
+
+# Dependencies & build
+**/node_modules/
+**/build/
+**/.next/
+**/tmp/
+**/.adonisjs/
+**/dist/
+
+# Logs & OS
+*.log
+.DS_Store
+
+# Editor junk
+.#*
+*#
+*.swp
+.cursor/
